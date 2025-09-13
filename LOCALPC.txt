@@ -1,0 +1,28 @@
+# Cambiar perfil de red a Privado (si es necesario)
+Get-NetConnectionProfile
+Set-NetConnectionProfile -InterfaceAlias "Ethernet" -NetworkCategory Private
+
+# Habilitar PowerShell Remoting
+Enable-PSRemoting -Force
+
+# Establecer los hosts confiables
+Set-Item WSMan:\localhost\Client\TrustedHosts -Value "192.168.6.17,192.168.6.18,192.168.6.19,192.168.6.20" -Force
+
+# Exportar credenciales remotas (si no existe aún)
+Get-Credential | Export-Clixml -Path "C:\FabMonitor\credenciales_remotas.xml"
+
+# Habilitar regla de firewall para WinRM
+Enable-NetFirewallRule -Name "WINRM-HTTP-In-TCP"
+
+# Probar conexión remota
+Invoke-Command -ComputerName 192.168.6.17 -ScriptBlock { hostname } -Credential (Import-Clixml "C:\FabMonitor\credenciales_remotas.xml")
+Set-ExecutionPolicy RemoteSigned -Scope LocalMachine
+.\FabMonitor.ps1
+
+# Instalar y cargar PS2EXE
+Install-Module -Name PS2EXE -Scope CurrentUser -Force
+Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
+Import-Module ps2exe
+
+# Generar el .exe con ícono desde carpeta FabMonitor
+Invoke-PS2EXE -InputFile "C:\FabMonitor\FabMonitor.ps1" ` -OutputFile "C:\FabMonitor\FabMonitor.exe" ` -IconFile "C:\FabMonitor\fabmonitor.ico" ` -NoConsole
